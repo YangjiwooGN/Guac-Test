@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: visualizer-nginx-conf
+  namespace: guac
+data:
+  default.conf: |
+    server {
+      listen 8080;
+
+      # Visualizer UI
+      location / {
+        proxy_pass http://visualizer-web.guac.svc.cluster.local:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      }
+
+      # GUAC GraphQL
+      location /query {
+        proxy_pass http://graphql-server.guac.svc.cluster.local:8080/query;
+        proxy_set_header Host $host;
+      }
+
+      # GUAC Version (visualizer가 /version도 호출함)
+      location /version {
+        proxy_pass http://graphql-server.guac.svc.cluster.local:8080/version;
+        proxy_set_header Host $host;
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: visualizer-proxy
+  namespace: guac
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: visualizer-proxy
+  template:
+    metadata:
+      labels:
+        app: visualizer-proxy
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: conf
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: conf
+          configMap:
+            name: visualizer-nginx-conf
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: visualizer-proxy
+  namespace: guac
+spec:
+  selector:
+    app: visualizer-proxy
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  type: ClusterIP

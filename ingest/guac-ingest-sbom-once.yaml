@@ -1,0 +1,38 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: guac-ingest-sbom-once
+  namespace: guac
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: guaccollect
+          image: ghcr.io/guacsec/guac:v0.14.0
+          imagePullPolicy: IfNotPresent
+          command: ["/opt/guac/guaccollect"]
+          args:
+            - "files"
+            - "--service-poll=false"
+            - "/sboms/sample-sbom.json"
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              value: "accessKey"
+            - name: AWS_SECRET_ACCESS_KEY
+              value: "secretKey"
+          volumeMounts:
+            - name: guac-config
+              mountPath: /guac
+              readOnly: true
+            - name: sboms
+              mountPath: /sboms
+              readOnly: true
+      volumes:
+        - name: guac-config
+          configMap:
+            name: guac-cm
+        - name: sboms
+          configMap:
+            name: sbom-samples

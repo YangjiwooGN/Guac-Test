@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: visualizer-web
+  namespace: guac
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: visualizer-web
+  template:
+    metadata:
+      labels:
+        app: visualizer-web
+    spec:
+      containers:
+        - name: visualizer
+          image: ghcr.io/guacsec/guac-visualizer:v0.6.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            # 브라우저가 접근 가능한 GraphQL 주소(우리는 port-forward로 localhost:8080 열거임)
+            - name: NEXT_PUBLIC_GUACGQL_SERVER_URL
+              value: "http://localhost:8080/query"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: visualizer-web
+  namespace: guac
+spec:
+  selector:
+    app: visualizer-web
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+  type: ClusterIP

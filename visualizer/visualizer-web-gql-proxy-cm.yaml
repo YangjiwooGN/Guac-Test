@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: visualizer-web-gql-proxy
+  namespace: guac
+data:
+  default.conf: |
+    server {
+      listen 8080;
+
+      location /query {
+        proxy_pass http://graphql-server.guac.svc.cluster.local:8080/query;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+      }
+
+      location /version {
+        proxy_pass http://graphql-server.guac.svc.cluster.local:8080/version;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+      }
+
+      # 혹시 / 로 들어오면 /version 으로 보내기(안전장치)
+      location / {
+        return 302 /version;
+      }
+    }

@@ -1,0 +1,29 @@
+postgres:
+  enabled: true
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: gp2 
+
+graphql:
+  service:
+    type: ClusterIP
+
+rest:
+  enabled: true
+
+nats:
+  enabled: true
+
+ingestor:
+  enabled: true
+
+collectors:
+  depsDev:
+    enabled: true
+  oci:
+    enabled: true
+
+certifiers:
+  osv:
+    enabled: true
